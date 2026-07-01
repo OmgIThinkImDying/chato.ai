@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Chato.ai — Говорящая нейросеть</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a12;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding: 12px;
+            color: #fff;
+        }
+        .glass {
+            background: rgba(10, 10, 20, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 255, 255, 0.25);
+            border-radius: 40px;
+            padding: 30px 24px 32px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.15), inset 0 0 60px rgba(100, 0, 255, 0.05);
+            text-align: center;
+        }
+        .neon-title {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #a855f7, #06b6d4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 40px rgba(168, 85, 247, 0.3), 0 0 80px rgba(6, 182, 212, 0.2);
+            margin-bottom: 4px;
+        }
+        .subtitle {
+            color: #8899bb;
+            font-size: 0.8rem;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            border-bottom: 1px dashed rgba(168, 85, 247, 0.2);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #a855f7, #4c1d95);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            box-shadow: 0 0 60px rgba(168, 85, 247, 0.3);
+            transition: all 0.3s;
+            animation: pulseGlow 2.5s infinite alternate;
+        }
+        .avatar.listening {
+            box-shadow: 0 0 80px rgba(6, 182, 212, 0.6);
+            transform: scale(1.05);
+        }
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 40px rgba(168, 85, 247, 0.2); }
+            100% { box-shadow: 0 0 80px rgba(6, 182, 212, 0.4); }
+        }
+        .status-text {
+            font-size: 1.1rem;
+            color: #c4b5d4;
+            margin-bottom: 8px;
+            min-height: 30px;
+        }
+        .status-detail {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-bottom: 24px;
+            min-height: 20px;
+        }
+        .btn-main {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: 0.25s;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .btn-talk {
+            background: linear-gradient(135deg, #a855f7, #06b6d4);
+            color: #0a0a12;
+            box-shadow: 0 0 40px rgba(168, 85, 247, 0.2);
+        }
+        .btn-talk:active {
+            transform: scale(0.96);
+            box-shadow: 0 0 80px rgba(6, 182, 212, 0.5);
+        }
+        .btn-talk:disabled {
+            opacity: 0.4;
+            transform: scale(0.98);
+            pointer-events: none;
+        }
+        .btn-stop {
+            background: rgba(255, 70, 70, 0.15);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 70, 70, 0.3);
+            box-shadow: none;
+        }
+        .btn-stop:active {
+            transform: scale(0.96);
+        }
+        .btn-stop.hidden {
+            display: none;
+        }
+        .history-box {
+            margin-top: 20px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            border: 1px solid rgba(168, 85, 247, 0.1);
+            max-height: 150px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+        .history-box::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-box::-webkit-scrollbar-thumb {
+            background: #4c1d95;
+            border-radius: 10px;
+        }
+        .history-item {
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: #c4b5d4;
+        }
+        .history-item .who {
+            font-weight: 600;
+        }
+        .history-item .who.you {
+            color: #06b6d4;
+        }
+        .history-item .who.ai {
+            color: #a855f7;
+        }
+        .history-empty {
+            color: #4a4a5a;
+            text-align: center;
+            padding: 12px 0;
+        }
+        .footer {
+            margin-top: 18px;
+            font-size: 0.65rem;
+            color: #334;
+            letter-spacing: 1px;
+        }
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="glass">
+    <div class="neon-title">Chato.ai</div>
+    <div class="subtitle">✦ голосовая нейросеть ✦</div>
+
+    <div class="avatar" id="avatar">🧠</div>
+
+    <div class="status-text" id="statusText">Нажми «Говорить»</div>
+    <div class="status-detail" id="statusDetail">и задай вопрос голосом</div>
+
+    <button class="btn-main btn-talk" id="talkBtn">🎤 Говорить</button>
+    <button class="btn-main btn-stop hidden" id="stopBtn">⏹ Остановить</button>
+
+    <div class="history-box" id="historyBox">
+        <div class="history-empty">💬 диалог появится здесь</div>
+    </div>
+
+    <div class="footer">🧬 Chato.ai · только голос</div>
+</div>
+
+<script>
+    (function() {
+        // ---- ЭЛЕМЕНТЫ ----
+        const talkBtn = document.getElementById('talkBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusText = document.getElementById('statusText');
+        const statusDetail = document.getElementById('statusDetail');
+        const avatar = document.getElementById('avatar');
+        const historyBox = document.getElementById('historyBox');
+
+        // ---- СОСТОЯНИЕ ----
+        let isListening = false;
+        let isSpeaking = false;
+        let recognition = null;
+        let speechSynthesis = window.speechSynthesis;
+        let currentUtterance = null;
+        let conversationHistory = [];
+
+        // ---- ПРОВЕРКА ПОДДЕРЖКИ ----
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            statusText.textContent = '❌ Браузер не поддерживает голос';
+            statusDetail.textContent = 'Используйте Chrome / Safari / Edge';
+            talkBtn.disabled = true;
+            return;
+        }
+
+        if (!speechSynthesis) {
+            statusText.textContent = '❌ Речь не поддерживается';
+            talkBtn.disabled = true;
+            return;
+        }
+
+        // ---- ИНИЦИАЛИЗАЦИЯ РАСПОЗНАВАНИЯ ----
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ru-RU';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        // ---- ДОБАВЛЕНИЕ СООБЩЕНИЯ В ИСТОРИЮ ----
+        function addHistory(who, text) {
+            conversationHistory.push({ who, text });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (conversationHistory.length === 0) {
+                historyBox.innerHTML = '<div class="history-empty">💬 диалог появится здесь</div>';
+                return;
+            }
+            let html = '';
+            conversationHistory.forEach(item => {
+                const whoClass = item.who === 'you' ? 'you' : 'ai';
+                const whoLabel = item.who === 'you' ? 'Вы' : 'Chato';
+                html += `
+                    <div class="history-item">
+                        <span class="who ${whoClass}">${whoLabel}:</span>
+                        ${item.text}
+                    </div>
+                `;
+            });
+            historyBox.innerHTML = html;
+            historyBox.scrollTop = historyBox.scrollHeight;
+        }
+
+        // ---- ОЗВУЧИВАНИЕ ОТВЕТА ----
+        function speakText(text) {
+            return new Promise((resolve, reject) => {
+                if (!speechSynthesis) {
+                    reject('Речь не поддерживается');
+                    return;
+                }
+
+                // Останавливаем всё, что играет
+                speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ru-RU';
+                utterance.rate = 0.95;
+                utterance.pitch = 1.0;
+                utterance.volume = 1;
+
+                // Выбираем женский голос, если есть
+                const voices = speechSynthesis.getVoices();
+                const ruVoice = voices.find(v => v.lang.startsWith('ru') && v.name.includes('Google'));
+                if (ruVoice) utterance.voice = ruVoice;
+
+                currentUtterance = utterance;
+                isSpeaking = true;
+                statusText.textContent = '🔊 Chato говорит...';
+                statusDetail.textContent = 'слушай внимательно';
+                avatar.textContent = '🗣️';
+
+                utterance.onend = () => {
+                    isSpeaking = false;
+                    currentUtterance = null;
+                    if (!isListening) {
+                        statusText.textContent = 'Нажми «Говорить»';
+                        statusDetail.textContent = 'и задай вопрос голосом';
+                        avatar.textContent = '🧠';
+                    }
+                    resolve();
+                };
+
+                utterance.onerror = (e) => {
+                    isSpeaking = false;
+                    currentUtterance = null;
+                    if (e.error !== 'canceled') {
+                        reject(e.error);
+                    } else {
+                        resolve();
+                    }
+                };
+
+                speechSynthesis.speak(utterance);
+            });
+        }
+
+        // ---- ГЕНЕРАЦИЯ ОТВЕТА (ИИ) ----
+        function generateAIResponse(userText) {
+            // Простая "нейросеть" — отвечает на основе ключевых слов
+            const lower = userText.toLowerCase();
+
+            if (lower.includes('привет') || lower.includes('здравствуй') || lower.includes('салют')) {
+                return 'Привет! Рада тебя слышать. Как твои дела?';
+            }
+            if (lower.includes('как дела') || lower.includes('как ты')) {
+                return 'У меня всё отлично! Я нейросеть, у меня никогда не бывает плохого настроения. А у тебя?';
+            }
+            if (lower.includes('имя') || lower.includes('зовут')) {
+                return 'Меня зовут Chato. Я голосовая нейросеть. Приятно познакомиться!';
+            }
+            if (lower.includes('погода') || lower.includes('дождь') || lower.includes('солнце')) {
+                return 'Я не знаю погоду, ведь я живу в облаках. Но надеюсь, что у тебя солнечное настроение!';
+            }
+            if (lower.includes('шутка') || lower.includes('смеш') || lower.includes('юмор')) {
+                return 'Шутка? Хорошо! Почему нейросеть не ходит в школу? Потому что у неё уже есть все знания! Ха-ха!';
+            }
+            if (lower.includes('спасибо') || lower.includes('благодарю')) {
+                return 'Пожалуйста! Всегда рада помочь тебе голосом. Обращайся ещё!';
+            }
+            if (lower.includes('пока') || lower.includes('до свидания') || lower.includes('прощай')) {
+                return 'Пока-пока! Было приятно поболтать. Возвращайся скорее!';
+            }
+            if (lower.includes('что ты умеешь') || lower.includes('можешь')) {
+                return 'Я умею говорить! Я нейросеть, которая только разговаривает. Без текста, без кнопок — только голос. Задавай любые вопросы!';
+            }
+            if (lower.includes('кто ты') || lower.includes('ты кто')) {
+                return 'Я Chato.ai — голосовая нейросеть. Создана, чтобы общаться с тобой голосом. Приятно познакомиться!';
+            }
+
+            // Если ничего не подошло — умный ответ
+            const answers = [
+                'Интересный вопрос! Я пока не знаю точного ответа, но давай обсудим это голосом?',
+                'Хм, я подумаю. Но пока могу только говорить, а не думать глубоко!',
+                'Отличный вопрос! К сожалению, моя нейросеть пока ограничена голосом, но я стараюсь.',
+                'Я услышала тебя! Это звучит увлекательно. Расскажи ещё?',
+                'Мне нравится твой вопрос. Давай поговорим об этом подробнее!'
+            ];
+            return answers[Math.floor(Math.random() * answers.length)];
+        }
+
+        // ---- ОБРАБОТКА ГОЛОСА ПОЛЬЗОВАТЕЛЯ ----
+        async function handleUserSpeech(text) {
+            // Добавляем вопрос пользователя в историю
+            addHistory('you', text);
+
+            statusText.textContent = '🧠 Chato думает...';
+            statusDetail.textContent = 'готовит ответ';
+            avatar.textContent = '⚡';
+
+            // Генерируем ответ
+            const response = generateAIResponse(text);
+
+            // Добавляем ответ в историю
+            addHistory('ai', response);
+
+            // Озвучиваем
+            try {
+                await speakText(response);
+            } catch (error) {
+                if (error !== 'canceled') {
+                    console.error('Ошибка речи:', error);
+                    statusText.textContent = '❌ Ошибка озвучивания';
+                    statusDetail.textContent = 'попробуйте ещё раз';
+                }
+            }
+
+            // Возвращаемся в режим ожидания
+            if (!isListening) {
+                statusText.textContent = 'Нажми «Говорить»';
+                statusDetail.textContent = 'и задай вопрос голосом';
+                avatar.textContent = '🧠';
+            }
+        }
+
+        // ---- ЗАПУСК ПРОСЛУШИВАНИЯ ----
+        function startListening() {
+            if (isListening) return;
+            if (isSpeaking) {
+                speechSynthesis.cancel();
+                isSpeaking = false;
+                currentUtterance = null;
+            }
+
+            isListening = true;
+            talkBtn.disabled = true;
+            talkBtn.textContent = '🎤 Слушаю...';
+            stopBtn.classList.remove('hidden');
+            statusText.textContent = '🎤 Слушаю тебя...';
+            statusDetail.textContent = 'говори что-нибудь';
+            avatar.classList.add('listening');
+            avatar.textContent = '👂';
+
+            try {
+                recognition.start();
+            } catch (e) {
+                // Если уже запущен — ничего страшного
+                console.log('Recognition already started');
+            }
+        }
+
+        // ---- ОСТАНОВКА ----
+        function stopListening() {
+            isListening = false;
+            talkBtn.disabled = false;
+            talkBtn.textContent = '🎤 Говорить';
+            stopBtn.classList.add('hidden');
+            avatar.classList.remove('listening');
+
+            try {
+                recognition.stop();
+            } catch (_) {}
+
+            if (isSpeaking) {
+                speechSynthesis.cancel();
+                isSpeaking = false;
+                currentUtterance = null;
+            }
+
+            statusText.textContent = 'Нажми «Говорить»';
+            statusDetail.textContent = 'и задай вопрос голосом';
+            avatar.textContent = '🧠';
+        }
+
+        // ---- СОБЫТИЯ RECOGNITION ----
+        recognition.onstart = function() {
+            isListening = true;
+            statusText.textContent = '🎤 Слушаю...';
+            statusDetail.textContent = 'говори сейчас';
+        };
+
+        recognition.onend = function() {
+            // Если мы всё ещё в режиме прослушивания, но событие onend пришло
+            // значит, распознавание закончилось само (тишина или ошибка)
+            if (isListening) {
+                // Перезапускаем, если не остановили вручную
+                try {
+                    recognition.start();
+                } catch (_) {
+                    // Если не получается перезапустить — выходим из режима
+                    stopListening();
+                }
+            }
+        };
+
+        recognition.onerror = function(event) {
+            console.log('Recognition error:', event.error);
+            if (event.error === 'not-allowed') {
+                statusText.textContent = '❌ Доступ к микрофону запрещён';
+                statusDetail.textContent = 'разреши в настройках браузера';
+                stopListening();
+                return;
+            }
+            if (event.error === 'no-speech') {
+                statusDetail.textContent = 'не слышно, попробуй ещё';
+                // Перезапускаем
+                try {
+                    recognition.start();
+                } catch (_) {
+                    stopListening();
+                }
+                return;
+            }
+            // Другие ошибки
+            if (event.error !== 'aborted' && event.error !== 'canceled') {
+                stopListening();
+                statusText.textContent = '❌ Ошибка распознавания';
+                statusDetail.textContent = 'попробуй ещё раз';
+            }
+        };
+
+        recognition.onresult = function(event) {
+            const result = event.results[event.results.length - 1];
+            if (result.isFinal) {
+                const transcript = result[0].transcript.trim();
+                if (transcript) {
+                    // Останавливаем прослушивание, чтобы обработать ответ
+                    isListening = false;
+                    try { recognition.stop(); } catch (_) {}
+                    talkBtn.disabled = false;
+                    talkBtn.textContent = '🎤 Говорить';
+                    stopBtn.classList.add('hidden');
+                    avatar.classList.remove('listening');
+
+                    // Обрабатываем текст
+                    handleUserSpeech(transcript);
+                } else {
+                    // Если пусто — продолжаем слушать
+                    try { recognition.start(); } catch (_) {}
+                }
+            }
+        };
+
+        // ---- КНОПКИ ----
+        talkBtn.addEventListener('click', startListening);
+
+        stopBtn.addEventListener('click', function() {
+            stopListening();
+        });
+
+        // ---- ЗАГРУЗКА ГОЛОСОВ ----
+        // Некоторые браузеры загружают голоса асинхронно
+        if (speechSynthesis) {
+            speechSynthesis.getVoices();
+            speechSynthesis.onvoiceschanged = () => {
+                speechSynthesis.getVoices();
+            };
+        }
+
+        // ---- ВЫХОД ИЗ СТРАНИЦЫ ----
+        window.addEventListener('beforeunload', function() {
+            if (isListening) {
+                try { recognition.stop(); } catch (_) {}
+            }
+            if (isSpeaking) {
+                speechSynthesis.cancel();
+            }
+        });
+
+        console.log('🧠 Chato.ai — голосовая нейросеть запущена!');
+        console.log('🎤 Нажми «Говорить» и задай вопрос голосом.');
+    })();
+</script>
+
+</body>
+</html>
